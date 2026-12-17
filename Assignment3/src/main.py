@@ -70,7 +70,7 @@ def load_split(root, split, size=SIZE):
             img = cv2.resize(img, size, interpolation=cv2.INTER_AREA)
             segmentations = [cv2.resize(s, size, interpolation=cv2.INTER_NEAREST) for s in segmentations]
 
-
+    
         images.append(img)
         gts.append(np.stack(segmentations))   # shape (n_annotators, H, W)
         names.append(name)
@@ -198,10 +198,94 @@ def validate(path, methods, lambdas, k, seed, n_imgs, criterion):
     print(f"Saved results to {RESULTS_DIR}")
 
 
+def test(path, methods):
+    """
+    Final evaluation on the held-out test split.
+
+    Reads the lambdas selected on validation (selected_params.json) and runs every
+    method twice on all test images: color only (lambda = 0) and color + position
+    (selected lambda). 
+    
+    k and seed are taken from the same file, so the test run uses
+    exactly the settings chosen on validation. 
+
+    """
+
+    config_path = os.path.join(RESULTS_DIR, "selected_params.json")
+
+    if not os.path.exists(config_path):
+        raise SystemExit(f"{config_path} not found: run the validate stage first")
+
+    with open(config_path) as f:
+        config = json.load(f)
+
+    missing = [m for m in methods if m not in config["selected"]]
+
+    if missing:
+        raise SystemExit(f"No selected lambda for {missing}: run validate for these methods first")
+
+
+    k, seed = config["k"], config["seed"]
+    set_seeds(seed)
+
+
+    images, gts, names = load_split(path, "test")
+
+    per_image, summary = [], []
+
+    for method in methods:
+
+        selected_lambda = config["selected"][method]["lambda"]
+
+        for lam in [0.0, selected_lambda]:
+
+            t0 = time.perf_counter()
+
+            rows = run_config(images, gts, names, method, lam, k, seed)
+            per_image += rows
+
+            avg = average_rows(rows)
+
+            # spread over images, to judge whether differences between methods are meaningful
+            for key in METRICS:
+                avg[f"{key}_std"] = float(np.std([r[key] for r in rows]))
+                
+            summary.append(avg)
+
+            print(
+                f"{method:14s} lambda={lam:<5} mIoU={avg['miou']:.3f}  ARI={avg['ari']:.3f}  "
+                f"BF={avg['bf']:.3f}  clusters={avg['clusters']:5.1f}  regions={avg['regions']:7.1f}  "
+                f"{avg['runtime_s']:.2f}s/img  ({time.perf_counter() - t0:.0f}s total)", flush=True
+                  )
+
+    write_csv(os.path.join(RESULTS_DIR, "test_results_per_image.csv"), per_image)
+    write_csv(os.path.join(RESULTS_DIR, "test_results.csv"), summary)
+
+    test_config = {
+        "k": k,
+        "seed": seed,
+        "image_size": list(SIZE),
+        "n_fit": {m: N_FIT[m] for m in methods},
+        "boundary_tol_frac_of_diagonal": BOUNDARY_TOL_FRAC,
+        "lambdas": {m: config["selected"][m]["lambda"] for m in methods},
+        "n_test_images": len(names),
+        "versions": versions(),
+    }
+
+    with open(os.path.join(RESULTS_DIR, "test_config.json"), "w") as f:
+        json.dump(test_config, f, indent=2)
+
+        
+    print(f"Saved test results to {RESULTS_DIR}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="BSDS500 clustering segmentation")
 
-    ap.add_argument("stage", choices=["validate"], help="validate: lambda search on the validation split")
+    ap.add_argument("stage", choices=["validate", "test"],
+                    help="validate: lambda search on the validation split; "
+                         "test: final evaluation with the selected lambdas (k and seed are read "
+                         "from selected_params.json, --lambdas/--n-imgs/--criterion are ignored)")
     ap.add_argument("--methods", nargs="+", default=list(METHODS), choices=list(METHODS))
     ap.add_argument("--lambdas", nargs="+", type=float, default=LAMBDAS)
     ap.add_argument("--k", type=int, default=K)
@@ -221,7 +305,8 @@ def main():
     if args.stage == "validate":
         validate(path, args.methods, args.lambdas, args.k, args.seed, args.n_imgs, args.criterion)
 
-
+    if args.stage == "test":
+        test(path, args.methods)
 
     return 0
 

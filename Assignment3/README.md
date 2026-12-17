@@ -31,3 +31,11 @@ Each image's ground truth is stored as an array of shape `(n_annotators, H, W)`.
 Images are converted in Lab.
 In Lab the straight-line distance between two colors matches how different they look.
 K-means and the other methods use straight-line distance, so the clusters follow differences a person would actually notice.
+
+
+
+# How to run
+
+python src/main.py validate     # apply methods to all 100 validation images, find best lambda
+python src/main.py test          # apply selected methods on the 200 images from the test set
+python src/figures.py           # plots + results 

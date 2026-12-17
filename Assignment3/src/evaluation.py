@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from sklearn.metrics import adjusted_rand_score
+from skimage.segmentation import find_boundaries
 
 # Boundary tolerance as a fraction of the image diagonal (the BSDS benchmark's
 # default maxDist). For 480x320 images: 0.0075 * 577 = 4.3 pixels.
@@ -60,19 +61,6 @@ def ari(pred, gt):
 
 
 
-def boundaries(labels):
-    """
-    marks a pixel as boundary wherever its label differs 
-    from the pixel to its right or the pixel below it.
-    """
-
-    b = np.zeros(labels.shape, dtype=bool)
-    b[:, :-1] = b[:, :-1] | labels[:, :-1] != labels[:, 1:]
-    b[:-1, :] = b[:-1, :] | labels[:-1, :] != labels[1:, :]
-
-    return b
-
-
 def _dist_to(b):
     """Euclidean distance from every pixel to the nearest True pixel of b."""
 
@@ -93,7 +81,7 @@ def boundary_f(pred, gt, tol):
 
     """
 
-    bp, bg = boundaries(pred), boundaries(gt)
+    bp, bg = find_boundaries(pred), find_boundaries(gt)
     
     if not bp.any() and not bg.any():
         return 1.0
