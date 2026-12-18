@@ -20,7 +20,9 @@ from sklearn.neighbors import KNeighborsClassifier
 
 
 def pixel_features(img, lam=0.0):
-    """Turn an (H, W, 3) uint8 RGB image into an (H*W, d) float32 feature matrix.
+    
+    """
+    Turn an (H, W, 3) uint8 RGB image into an (H*W, d) float32 feature matrix.
 
     Color: CIELAB divided by 100, so L is in [0, 1] and a, b are roughly in
     [-1, 1]. Euclidean distance in Lab roughly matches perceived color difference.
@@ -75,12 +77,15 @@ def cluster_kmeans(X, k, seed, n_fit):
 
 
 def cluster_meanshift(X, k, seed, n_fit, quantile=0.1):
-    """Mean shift (extra method, NOT forced to k: the k argument is ignored).
+    """Mean shift
 
     Every point climbs to the nearest density peak (mode); one cluster per mode.
     The number of clusters is decided by the bandwidth h: larger h -> smoother
-    density -> fewer modes. h is set per image by sklearn's estimate_bandwidth
+    density -> fewer modes. 
+
+    h is set per image by sklearn's estimate_bandwidth
     (the `quantile` of pairwise distances), so it adapts to each image.
+
     Every pixel is then assigned to its nearest mode.
     """
     Xs = _sample(X, n_fit, seed)
@@ -91,6 +96,7 @@ def cluster_meanshift(X, k, seed, n_fit, quantile=0.1):
 
 def cluster_gmm(X, k, seed, n_fit):
     """Gaussian mixture: clusters with their own full covariance (stretched ellipsoids)."""
+    
     gmm = GaussianMixture(
         n_components=k,
         covariance_type="full",
@@ -101,6 +107,7 @@ def cluster_gmm(X, k, seed, n_fit):
         reg_covar=1e-6,
         random_state=seed,
     )
+
     gmm.fit(_sample(X, n_fit, seed))
     return gmm.predict(X)   # component with the highest posterior
 
@@ -110,6 +117,7 @@ def cluster_agglomerative(X, k, seed, n_fit):
 
     Ward needs O(n^2) memory, so it runs on the sample only. Every other pixel
     gets the label of its nearest sampled pixel (1-nearest neighbor).
+    
     """
     Xs = _sample(X, n_fit, seed)
     agg = AgglomerativeClustering(n_clusters=k, linkage="ward").fit(Xs)

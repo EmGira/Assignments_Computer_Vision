@@ -1,0 +1,29 @@
+{
+  "k": 5,
+  "seed": 1,
+  "image_size": [
+    480,
+    320
+  ],
+  "n_fit": {
+    "kmeans": 10000,
+    "gmm": 10000,
+    "agglomerative": 10000,
+    "meanshift": 10000
+  },
+  "boundary_tol_frac_of_diagonal": 0.0075,
+  "lambdas": {
+    "kmeans": 1.0,
+    "gmm": 2.0,
+    "agglomerative": 1.0,
+    "meanshift": 0.1
+  },
+  "n_test_images": 200,
+  "versions": {
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0",
+    "opencv": "5.1.0"
+  }
+}

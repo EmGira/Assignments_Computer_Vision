@@ -1,41 +1,90 @@
-# Preprocessing
+# Assignment 3 – Image Segmentation with Unsupervised Clustering
 
-## Resizing
+Pixel-clustering segmentation of BSDS500 images with four methods (k-means, Gaussian
+mixture, Ward agglomerative, mean shift), each run on **color only** and on
+**color + position** (spatial weight λ). Results are evaluated with mIoU, ARI and
+Boundary F-score against all human annotations.
 
-All images are resized to (480 W × 320 H) so every image has the same number of pixels: runtimes are comparable and the evaluation is uniform.
-BSDS500 images can be landscape (481 W × 321 H) or portrait (321 W × 481 H).
+## Environment
 
-To give every image the same shape (480 W × 320 H):
-1. Portrait images are rotated 90° clockwise, so all images become landscape (481 × 321).
-2. All images are then resized to 480 × 320. This removes just 1 pixel per side, and
-   both sides are divisible by 32, as most CNN backbones require.
+| | Version |
+|---|---|
+| Python | 3.12.3 |
+| NumPy | 2.5.5 |
+| scikit-learn | 1.10.0 |
+| SciPy | 1.18.1 |
+| OpenCV | 5.1.0 |
+| scikit-image | 0.26.0 |
+| Matplotlib | 3.11.2 |
+| kagglehub | 1.0.3 |
 
-The ground truth maps go through the same rotation and resize.
+Setup:
 
-Images use `INTER_AREA` interpolation. 
-Label maps use `INTER_NEAREST`, so no made-up label values appear at region borders.
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
 
+## Dataset
 
-## Ground truth
+[BSDS500](https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/grouping/resources.html)
+(Arbeláez et al., 2011), released by the Berkeley Computer Vision Group for research use.
+It is downloaded automatically from the Kaggle mirror
+`balraj98/berkeley-segmentation-dataset-500-bsds500` into `data/bsds500` on the first run.
 
-Each ground truth file is a MATLAB cell array of multiple human annotations. 
-We keep all of them, since the evaluation compares against every annotator. 
-Each image's ground truth is stored as an array of shape `(n_annotators, H, W)`.
+- Official splits, unchanged: 200 train, 100 validation, 200 test.
+  Train is not used (nothing is trained), validation only selects λ, test is only used for the final evaluation.
+- Every image has 4–9 human annotations; all of them are used.
+- Preprocessing: portrait images are rotated 90° clockwise, then all images are resized to
+  480×320 (W×H) with `INTER_AREA`; annotations get the same rotation and are resized with `INTER_NEAREST`.
 
+## Reproduce the experiments
 
-# Segmentation
+Run from the `Assignment3/` folder:
 
+```bash
+python src/main.py validate   # λ grid search on the 100 validation images  -> selected_params.json
+python src/main.py test       # all methods on the 200 test images, λ = 0 and selected λ
+python src/figures.py         # results table and figures
+```
 
-## pixel features
+Useful options: `--methods kmeans gmm` (subset of methods), `--k 5`, `--seed 1`,
+`--lambdas 0.1 0.25 0.5 1 2`, `--criterion ari`.  
 
-Images are converted in Lab.
-In Lab the straight-line distance between two colors matches how different they look.
-K-means and the other methods use straight-line distance, so the clusters follow differences a person would actually notice.
+The test stage reads k, seed and the
+selected λ from `results/selected_params.json`, so it always uses the validation choices.
 
+## Settings and seeds
 
+| Setting | Value |
+|---|---|
+| seed | 1 (`random`, `np.random`, sklearn `random_state`, pixel sampling) |
+| clusters k | 5 (mean shift chooses its own number) |
+| λ grid (validation) | 0.1, 0.25, 0.5, 1, 2 (λ = 0 is the color-only baseline) |
+| λ selection criterion | mean validation ARI |
+| pixels used to fit each model | 10,000 random pixels per image |
+| boundary tolerance | 0.0075 × image diagonal (4.3 px) |
 
-# How to run
+All other method parameters are in `src/segmentation.py`.
+Remaining variation: runtimes depend on the machine.
 
-python src/main.py validate     # apply methods to all 100 validation images, find best lambda
-python src/main.py test          # apply selected methods on the 200 images from the test set
-python src/figures.py           # plots + results 
+## Outputs (`results/`)
+
+| File | Contents |
+|---|---|
+| `selected_params.json` | selected λ per method, k, seed, validation images, package versions |
+| `results_avgd_per_lambda.csv`, `results_per_image.csv` | validation scores for every λ |
+| `test_config.json` | settings used for the test run |
+| `test_results.csv`, `test_results_per_image.csv` | test scores (mean, std, runtime, clusters, regions) |
+| `tables/test_results.{md,tex}` | results table of the report |
+| `figures/` | λ curves, λ sweep and test examples |
+
+## Code
+
+| File | Contents |
+|---|---|
+| `src/main.py` | data loading, preprocessing, validation and test stages |
+| `src/segmentation.py` | features and clustering methods |
+| `src/evaluation.py` | mIoU, ARI, Boundary F |
+| `src/figures.py` | figures and tables |

@@ -7,8 +7,11 @@ data
 !**/results/degraded_images/*
 !**/results/*/.gitkeep
 
+# Assignment 3: commit all generated metrics, figures and tables
+!/Assignment3/results/*/*
 
-/Assignment3/results
+
+
 
 
 __pycache__

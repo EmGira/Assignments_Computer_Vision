@@ -1,0 +1,13 @@
+Loaded 100 val images
+kmeans         lambda=0.0   mIoU=0.115  ARI=0.261  BF=0.388  regions= 2268.7  0.02s/img  (14s total)
+kmeans         lambda=0.1   mIoU=0.116  ARI=0.263  BF=0.390  regions= 2195.5  0.03s/img  (14s total)
+kmeans         lambda=0.25  mIoU=0.119  ARI=0.272  BF=0.405  regions= 1790.7  0.03s/img  (13s total)
+kmeans         lambda=0.5   mIoU=0.122  ARI=0.296  BF=0.432  regions=  964.7  0.03s/img  (14s total)
+kmeans         lambda=1.0   mIoU=0.123  ARI=0.305  BF=0.401  regions=  359.1  0.03s/img  (12s total)
+kmeans         lambda=2.0   mIoU=0.115  ARI=0.274  BF=0.247  regions=   69.1  0.03s/img  (13s total)
+  -> selected lambda = 1.0 for kmeans (val ari = 0.305)
+meanshift      lambda=0.0   mIoU=0.118  ARI=0.288  BF=0.423  regions= 1481.2  1.95s/img  (212s total)
+meanshift      lambda=0.1   mIoU=0.121  ARI=0.293  BF=0.426  regions= 1510.1  2.64s/img  (280s total)
+meanshift      lambda=0.25  mIoU=0.125  ARI=0.300  BF=0.428  regions= 1439.5  2.50s/img  (266s total)
+meanshift      lambda=0.5   mIoU=0.131  ARI=0.312  BF=0.435  regions= 1017.2  2.30s/img  (245s total)
+meanshift      lambda=1.0   mIoU=0.130  ARI=0.304  BF=0.401  regions=  495.1  2.00s/img  (213s total)
